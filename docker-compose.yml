@@ -1,0 +1,24 @@
+services:
+  coordinator:
+    build: .
+    command: com.geetha.taskqueue.CoordinatorApplication
+    environment:
+      PORT: 8080
+      LEASE_TIMEOUT_SECONDS: 12
+    ports: ["8080:8080"]
+    healthcheck:
+      test: ["CMD", "java", "-cp", "/app/out", "com.geetha.taskqueue.HealthCheck", "http://localhost:8080/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  worker:
+    build: .
+    command: com.geetha.taskqueue.WorkerApplication
+    depends_on:
+      coordinator:
+        condition: service_healthy
+    environment:
+      COORDINATOR_URL: http://coordinator:8080
+      WORKER_POLL_MS: 400
+      HEARTBEAT_INTERVAL_MS: 2000
+      FAIL_MID_TASK: "false"
